@@ -1,0 +1,242 @@
+
+import heapq
+import math
+from collections import deque
+
+# กำหนดกิจกรรม
+activities = {
+    "AC": ("วิชาการ", 4),
+    "VO": ("จิตอาสา", 4),
+    "SA": ("กีฬา/ศิลปะ", 4)
+}
+
+# Initial State
+initial_state = (0, frozenset())
+
+# Goal State
+def is_goal(state):
+    hours, categories = state
+    return hours >= 12 and len(categories) == 3
+
+# Heuristic Function
+def heuristic(state):
+    hours, categories = state
+    missing = 3 - len(categories)
+    remaining = math.ceil(max(0, 12 - hours) / 4)
+    return max(missing, remaining)
+
+# Generate Successors
+def successors(state, path):
+    hours, categories = state
+    result = []
+
+    for code, (name, cost) in activities.items():
+        if code not in categories:
+            new_state = (
+                hours + cost,
+                categories | {code}
+            )
+            new_path = path + [code]
+            result.append((new_state, new_path))
+
+    return result
+
+
+# 1. BFS Algorithm
+def bfs():
+    queue = deque([(initial_state, [])])
+    visited = set()
+    expanded = 0
+
+    while queue:
+        state, path = queue.popleft()
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+        expanded += 1
+
+        if is_goal(state):
+            return state, path, expanded
+
+        for new_state, new_path in successors(state, path):
+            if new_state not in visited:
+                queue.append((new_state, new_path))
+
+    return None, [], expanded
+
+
+# 2. DFS Algorithm
+def dfs():
+    stack = [(initial_state, [])]
+    visited = set()
+    expanded = 0
+
+    while stack:
+        state, path = stack.pop()
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+        expanded += 1
+
+        if is_goal(state):
+            return state, path, expanded
+
+        next_states = successors(state, path)
+
+        for new_state, new_path in reversed(next_states):
+            if new_state not in visited:
+                stack.append((new_state, new_path))
+
+    return None, [], expanded
+
+
+# 3. GBFS Algorithm
+def gbfs():
+    counter = 0
+    frontier = []
+
+    heapq.heappush(frontier, (
+        heuristic(initial_state),
+        counter,
+        initial_state,
+        []
+    ))
+
+    visited = set()
+    expanded = 0
+
+    while frontier:
+        h, _, state, path = heapq.heappop(frontier)
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+        expanded += 1
+
+        if is_goal(state):
+            return state, path, expanded
+
+        for new_state, new_path in successors(state, path):
+            if new_state not in visited:
+                counter += 1
+                heapq.heappush(frontier, (
+                    heuristic(new_state),
+                    counter,
+                    new_state,
+                    new_path
+                ))
+
+    return None, [], expanded
+
+
+# 4. A* Algorithm
+def a_star():
+    counter = 0
+    frontier = []
+
+    heapq.heappush(frontier, (
+        heuristic(initial_state),
+        counter,
+        initial_state,
+        []
+    ))
+
+    visited = set()
+    expanded = 0
+
+    while frontier:
+        f, _, state, path = heapq.heappop(frontier)
+
+        if state in visited:
+            continue
+
+        visited.add(state)
+        expanded += 1
+
+        if is_goal(state):
+            return state, path, expanded
+
+        for new_state, new_path in successors(state, path):
+            if new_state not in visited:
+                counter += 1
+                g = len(new_path)
+                h = heuristic(new_state)
+
+                heapq.heappush(frontier, (
+                    g + h,
+                    counter,
+                    new_state,
+                    new_path
+                ))
+
+    return None, [], expanded
+
+
+# Display Results
+def display_result(name, result):
+    state, path, expanded = result
+
+    print("\n================================")
+    print(name)
+    print("================================")
+
+    if state:
+        print("Search Result: SUCCESS")
+        print("\nActivity Plan:")
+
+        for i, code in enumerate(path, 1):
+            activity_name, hours = activities[code]
+            print(f"{i}. {code} - {activity_name} (+{hours} hours)")
+
+        print("--------------------------------")
+        print("Total Hours:", state[0])
+        print("Total Cost:", len(path))
+        print("Categories:", len(state[1]))
+        print("Expanded Nodes:", expanded)
+        print("Goal State: REACHED")
+    else:
+        print("Search Result: FAILED")
+
+
+# Main Program
+print("================================")
+print(" UNIVERSITY ACTIVITY PLANNING")
+print("================================")
+print("Initial State: H = 0")
+print("Goal: H >= 12 and 3 categories")
+
+# Run 4 Algorithms
+bfs_result = bfs()
+dfs_result = dfs()
+gbfs_result = gbfs()
+astar_result = a_star()
+
+display_result("1. BFS SEARCH", bfs_result)
+display_result("2. DFS SEARCH", dfs_result)
+display_result("3. GBFS SEARCH", gbfs_result)
+display_result("4. A* SEARCH", astar_result)
+
+# Comparison
+print("\n================================")
+print("       ALGORITHM COMPARISON")
+print("================================")
+
+results = [
+    ("BFS", bfs_result),
+    ("DFS", dfs_result),
+    ("GBFS", gbfs_result),
+    ("A*", astar_result)
+]
+
+print(f"{'Algorithm':<12}{'Hours':<10}{'Cost':<10}{'Expanded'}")
+
+for name, (state, path, expanded) in results:
+    if state:
+        print(f"{name:<12}{state[0]:<10}{len(path):<10}{expanded}")
+
+print("================================")
